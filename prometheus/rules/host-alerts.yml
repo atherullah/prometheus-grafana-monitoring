@@ -1,0 +1,96 @@
+groups:
+  - name: host-availability
+    rules:
+      - alert: InstanceDown
+        expr: up{job="node"} == 0
+        for: 2m
+        labels:
+          severity: critical
+          resource: availability
+        annotations:
+          summary: '{{ $labels.instance }} is unreachable'
+          description: 'Prometheus has not scraped {{ $labels.instance }} for 2 minutes.'
+
+  - name: host-cpu
+    rules:
+      - alert: HostHighCpuUsage
+        expr: 100 * (1 - avg by (instance) (rate(node_cpu_seconds_total{mode="idle"}[5m]))) > 85
+        for: 10m
+        labels:
+          severity: warning
+          resource: cpu
+        annotations:
+          summary: 'High CPU on {{ $labels.instance }}'
+          description: 'CPU usage is {{ $value | humanize }}% (warning above 85%).'
+
+      - alert: HostCpuCritical
+        expr: 100 * (1 - avg by (instance) (rate(node_cpu_seconds_total{mode="idle"}[5m]))) > 95
+        for: 5m
+        labels:
+          severity: critical
+          resource: cpu
+        annotations:
+          summary: 'CPU nearly maxed out on {{ $labels.instance }}'
+          description: 'CPU usage is {{ $value | humanize }}% (critical above 95%).'
+
+      - alert: HostCpuSaturation
+        expr: node_load5 / on (instance) count by (instance) (node_cpu_seconds_total{mode="idle"}) > 1.5
+        for: 10m
+        labels:
+          severity: warning
+          resource: cpu
+        annotations:
+          summary: 'CPU saturated on {{ $labels.instance }}'
+          description: '5-minute load per core is {{ $value | humanize }} (warning above 1.5). Processes are queuing for CPU.'
+
+      - alert: HostCpuStealHigh
+        expr: 100 * avg by (instance) (rate(node_cpu_seconds_total{mode="steal"}[5m])) > 10
+        for: 15m
+        labels:
+          severity: warning
+          resource: cpu
+        annotations:
+          summary: 'High CPU steal on {{ $labels.instance }}'
+          description: 'Steal is {{ $value | humanize }}%. The hypervisor is overcommitted; consider resizing or moving the VM.'
+
+  - name: host-memory
+    rules:
+      - alert: HostHighMemoryUsage
+        expr: 100 * (1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes) > 85
+        for: 10m
+        labels:
+          severity: warning
+          resource: memory
+        annotations:
+          summary: 'High memory usage on {{ $labels.instance }}'
+          description: 'Memory used is {{ $value | humanize }}% (warning above 85%).'
+
+      - alert: HostMemoryCritical
+        expr: 100 * (1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes) > 95
+        for: 5m
+        labels:
+          severity: critical
+          resource: memory
+        annotations:
+          summary: 'Memory nearly exhausted on {{ $labels.instance }}'
+          description: 'Memory used is {{ $value | humanize }}% (critical above 95%).'
+
+      - alert: HostMemorySwapping
+        expr: (rate(node_vmstat_pswpin[5m]) + rate(node_vmstat_pswpout[5m])) > 100
+        for: 10m
+        labels:
+          severity: warning
+          resource: memory
+        annotations:
+          summary: 'Heavy swapping on {{ $labels.instance }}'
+          description: '{{ $value | humanize }} pages/s are being swapped. The VM is short of RAM.'
+
+      - alert: HostOomKill
+        expr: increase(node_vmstat_oom_kill[5m]) > 0
+        for: 0m
+        labels:
+          severity: critical
+          resource: memory
+        annotations:
+          summary: 'OOM kill on {{ $labels.instance }}'
+          description: 'The kernel killed a process for lack of memory in the last 5 minutes.'
