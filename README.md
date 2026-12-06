@@ -10,3 +10,7 @@ Tested CPU alerts with stress-ng: pending -> firing -> resolved.
 Alertmanager steps were skipped as per the assignment brief.
 
 Secrets are not included. Copy grafana/.env.example to grafana/.env and set a password.
+
+## Screenshot
+
+![Grafana dashboard](screenshots/grafana-dashboard.png)
